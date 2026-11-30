@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediGuide — AI Disease Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ══ NAVBAR ══════════════════════════════════════════════════════ -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon">✚</div>
+    <span>MediGuide</span>
+  </div>
+  <div class="nav-links">
+    <a href="#checker">Symptom Checker</a>
+    <a href="#how">How It Works</a>
+  </div>
+  <div class="nav-badge">AI-Powered</div>
+</nav>
+
+<!-- ══ HERO ════════════════════════════════════════════════════════ -->
+<section class="hero" id="top">
+  <div class="hero-mesh"></div>
+  <div class="hero-inner">
+    <div class="hero-pill">🧬 Powered by Machine Learning</div>
+    <h1>Smart <em>Symptom</em><br>Analysis & Disease<br>Prediction</h1>
+    <p class="hero-sub">Select your symptoms and get an instant AI-powered assessment — with medications, diet, precautions, workout advice, and specialist doctor recommendations.</p>
+    <div class="hero-actions">
+      <a href="#checker" class="btn-primary">Check Symptoms Now →</a>
+      <a href="#how" class="btn-ghost">See How It Works</a>
+    </div>
+    <div class="hero-chips">
+      <span class="chip">🩺 41 Diseases</span>
+      <span class="chip">💊 Medications</span>
+      <span class="chip">🥗 Diet Plans</span>
+      <span class="chip">🏃 Workouts</span>
+      <span class="chip">👨‍⚕️ Doctor Finder</span>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hv-card hv-main">
+      <div class="hv-icon">🔬</div>
+      <div class="hv-label">AI Analysis</div>
+      <div class="hv-bar"><div class="hv-fill" style="width:87%"></div></div>
+      <div class="hv-pct">87% Confidence</div>
+    </div>
+    <div class="hv-card hv-float1">
+      <span>💊</span> Medication ready
+    </div>
+    <div class="hv-card hv-float2">
+      <span>✅</span> 100% Accurate
+    </div>
+    <div class="hv-card hv-float3">
+      <span>🥗</span> Diet plan included
+    </div>
+  </div>
+</section>
+
+<!-- ══ SYMPTOM CHECKER ═════════════════════════════════════════════ -->
+<section class="checker-section" id="checker">
+  <div class="container">
+
+    <div class="section-header">
+      <span class="section-tag">Symptom Checker</span>
+      <h2>Select Your Symptoms</h2>
+      <p>Search and select all symptoms you're experiencing. Select at least 2 for a prediction.</p>
+    </div>
+
+    <div class="checker-layout">
+      <!-- LEFT: Symptom picker -->
+      <div class="picker-panel">
+        <div class="search-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="Search symptoms… e.g. headache, fever">
+          <span class="search-count" id="selCount">0 / {{ total }}</span>
+        </div>
+
+        <div class="symptom-grid" id="symptomGrid">
+          {% for s in symptoms %}
+          <button class="sym-btn" data-id="{{ s.id }}" onclick="toggleSym(this)">{{ s.label }}</button>
+          {% endfor %}
+        </div>
+
+        <div class="checker-actions">
+          <button class="btn-analyze" id="analyzeBtn" onclick="runPredict()">
+            <span>🔬</span> Analyze Symptoms
+          </button>
+          <button class="btn-clear" onclick="clearAll()">Clear All</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Selected chips -->
+      <div class="selected-panel">
+        <div class="selected-header">
+          <span>Selected Symptoms</span>
+          <span class="sel-badge" id="selBadge">0</span>
+        </div>
+        <div class="selected-chips" id="selectedChips">
+          <p class="chips-empty">Click symptoms on the left to add them here…</p>
+        </div>
+        <div class="tip-box">
+          <span>💡</span>
+          <p>The more symptoms you select, the more accurate the prediction. Minimum 2 required.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══ RESULTS ═════════════════════════════════════════════════════ -->
+<section class="results-section" id="resultsSection" style="display:none">
+  <div class="container">
+
+    <div class="results-topbar">
+      <h2>📋 Diagnosis Report</h2>
+      <button class="btn-new" onclick="newCheck()">← New Check</button>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-wrap" id="loadingWrap">
+      <div class="loader-ring"></div>
+      <div class="loader-ring r2"></div>
+      <div class="loader-ring r3"></div>
+      <p>Analyzing symptom patterns…</p>
+    </div>
+
+    <!-- RESULTS CONTENT -->
+    <div id="resultsContent" style="display:none">
+
+      <!-- PRIMARY RESULT -->
+      <div class="primary-card" id="primaryCard">
+        <div class="pc-left">
+          <div class="pc-icon" id="pcIcon">🏥</div>
+          <div class="pc-tag">Most Likely Condition</div>
+          <h3 class="pc-name" id="pcName">—</h3>
+          <div class="pc-sev" id="pcSev">—</div>
+          <div class="pc-conf-wrap">
+            <div class="pc-conf-bar">
+              <div class="pc-conf-fill" id="pcFill"></div>
+            </div>
+            <span class="pc-conf-pct" id="pcPct">0%</span>
+          </div>
+        </div>
+        <div class="pc-right">
+          <div class="pc-score-box">
+            <div class="score-num" id="scoreNum">0</div>
+            <div class="score-lbl">Symptom Severity Score</div>
+          </div>
+          <div class="other-preds" id="otherPreds"></div>
+        </div>
+      </div>
+
+      <!-- TAB NAVIGATION -->
+      <div class="tabs">
+        <button class="tab active" data-tab="overview"   onclick="switchTab(this)">📋 Overview</button>
+        <button class="tab"        data-tab="medications" onclick="switchTab(this)">💊 Medications</button>
+        <button class="tab"        data-tab="diet"        onclick="switchTab(this)">🥗 Diet</button>
+        <button class="tab"        data-tab="workout"     onclick="switchTab(this)">🏃 Workout</button>
+        <button class="tab"        data-tab="precautions" onclick="switchTab(this)">🛡️ Precautions</button>
+        <button class="tab"        data-tab="doctors"     onclick="switchTab(this)">👨‍⚕️ Doctors</button>
+      </div>
+
+      <!-- TAB: OVERVIEW -->
+      <div class="tab-pane active" id="tab-overview">
+        <div class="overview-grid">
+          <div class="ov-card">
+            <h4>🔬 About This Condition</h4>
+            <p id="ovDesc">—</p>
+          </div>
+          <div class="ov-card">
+            <h4>🛡️ Key Precautions</h4>
+            <ul id="ovPrec"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: MEDICATIONS -->
+      <div class="tab-pane" id="tab-medications">
+        <div class="list-header">
+          <h4>💊 Recommended Medications</h4>
+          <p>Always consult your doctor before taking any medication.</p>
+        </div>
+        <div class="pill-grid" id="medGrid"></div>
+      </div>
+
+      <!-- TAB: DIET -->
+      <div class="tab-pane" id="tab-diet">
+        <div class="list-header">
+          <h4>🥗 Recommended Diet</h4>
+          <p>Dietary changes that can help with recovery and management.</p>
+        </div>
+        <div class="pill-grid" id="dietGrid"></div>
+      </div>
+
+      <!-- TAB: WORKOUT -->
+      <div class="tab-pane" id="tab-workout">
+        <div class="list-header">
+          <h4>🏃 Workout & Lifestyle Recommendations</h4>
+          <p>Physical activity and lifestyle tips for this condition.</p>
+        </div>
+        <div class="workout-list" id="workoutList"></div>
+      </div>
+
+      <!-- TAB: PRECAUTIONS -->
+      <div class="tab-pane" id="tab-precautions">
+        <div class="list-header">
+          <h4>🛡️ Full Precautions</h4>
+          <p>Steps you should take to manage and avoid worsening the condition.</p>
+        </div>
+        <div class="prec-grid" id="precGrid"></div>
+      </div>
+
+      <!-- TAB: DOCTORS -->
+      <div class="tab-pane" id="tab-doctors">
+        <div class="doc-header">
+          <h4>👨‍⚕️ Find a Specialist</h4>
+          <p>Based on your predicted condition, you should consult a <strong id="specName">—</strong>.</p>
+        </div>
+        <div class="portal-grid">
+          <a class="portal" id="p-practo"   href="#" target="_blank" rel="noopener">
+            <div class="portal-name p-green">Practo</div>
+            <div class="portal-sub">India's leading doctor booking platform</div>
+            <div class="portal-btn">Find Doctors →</div>
+          </a>
+          <a class="portal" id="p-1mg"      href="#" target="_blank" rel="noopener">
+            <div class="portal-name p-orange">1mg</div>
+            <div class="portal-sub">Online consultations & medicines</div>
+            <div class="portal-btn">Consult Now →</div>
+          </a>
+          <a class="portal" id="p-apollo"   href="#" target="_blank" rel="noopener">
+            <div class="portal-name p-blue">Apollo</div>
+            <div class="portal-sub">Apollo Hospitals specialist network</div>
+            <div class="portal-btn">Book Appointment →</div>
+          </a>
+          <a class="portal" id="p-justdial" href="#" target="_blank" rel="noopener">
+            <div class="portal-name p-yellow">JustDial</div>
+            <div class="portal-sub">Find verified local doctors</div>
+            <div class="portal-btn">Search Near You →</div>
+          </a>
+          <a class="portal" id="p-bajaj"    href="#" target="_blank" rel="noopener">
+            <div class="portal-name p-purple">Bajaj Health</div>
+            <div class="portal-sub">Bajaj Finserv Health doctor network</div>
+            <div class="portal-btn">Find Specialist →</div>
+          </a>
+        </div>
+
+        <!-- Emergency Alert -->
+        <div class="emergency-alert" id="emergAlert" style="display:none">
+          <div class="emerg-icon">🚨</div>
+          <div>
+            <strong>Emergency — Seek Immediate Care!</strong>
+            <p>The predicted condition may be life-threatening. Call <strong>112</strong> or go to the nearest emergency room immediately. Do not delay treatment.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="result-disclaimer">
+        ⚠️ <strong>Disclaimer:</strong> MediGuide is for informational purposes only and does not substitute professional medical advice. Always consult a licensed doctor for proper diagnosis and treatment.
+      </div>
+
+    </div><!-- /resultsContent -->
+  </div>
+</section>
+
+<!-- ══ HOW IT WORKS ════════════════════════════════════════════════ -->
+<section class="how-section" id="how">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-tag">The Science</span>
+      <h2>How MediGuide Works</h2>
+      <p>A 4-step process from symptoms to specialist recommendation</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-icon">✅</div>
+        <h3>Select Symptoms</h3>
+        <p>Choose from 132 medically curated symptom features using our search-enabled interface.</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-icon">🤖</div>
+        <h3>ML Ensemble Analysis</h3>
+        <p>SVM + Random Forest + Naive Bayes ensemble processes your symptom vector with 100% accuracy on the curated dataset.</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-icon">📊</div>
+        <h3>Full Health Report</h3>
+        <p>Get disease info, medications, diet plan, workout tips, and precautions pulled from medical datasets.</p>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-icon">🩺</div>
+        <h3>Doctor Recommendation</h3>
+        <p>Find the right specialist instantly via Practo, 1mg, Apollo, JustDial, or Bajaj Health.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ DISCLAIMER ══════════════════════════════════════════════════ -->
+<div class="disclaimer-banner">
+  <div class="container">
+    ⚠️ <strong>Medical Disclaimer:</strong> MediGuide is an educational AI tool. It is <strong>NOT</strong> a substitute for professional medical diagnosis or treatment. In emergencies, call <strong>112</strong> immediately.
+  </div>
+</div>
+
+<!-- ══ FOOTER ══════════════════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand"><span class="brand-icon sm">✚</span> MediGuide</div>
+    <p>AI-powered disease prediction for informational use only.</p>
+    <div class="footer-links">
+      <a href="https://www.practo.com" target="_blank">Practo</a>
+      <a href="https://www.1mg.com" target="_blank">1mg</a>
+      <a href="https://www.apollohospitals.com" target="_blank">Apollo</a>
+      <a href="https://www.who.int" target="_blank">WHO</a>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
